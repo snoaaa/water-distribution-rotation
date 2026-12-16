@@ -1,0 +1,15 @@
+# Normalize line endings across Windows, macOS, and Linux teammates.
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.svg binary
+*.pdf binary
+*.pptx binary
+*.docx binary
+*.drawio binary

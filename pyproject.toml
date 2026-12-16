@@ -1,0 +1,11 @@
+[project]
+name = "water-distribution-rotation"
+version = "0.1.0"
+description = "Project 3: Village Borehole Water Distribution Rotation (pure Python from-scratch data structures)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
