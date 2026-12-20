@@ -14,40 +14,92 @@ class LinkedList:
 
     def __init__(self) -> None:
         """Initialize an empty linked list with head, tail, and count."""
-        raise NotImplementedError("TODO: Initialize _head = None, _tail = None, _size = 0.")
+        self._head: Node | None = None
+        self._tail: Node | None = None
+        self._size: int = 0
 
     def is_empty(self) -> bool:
         """Return True if the list contains no nodes."""
-        raise NotImplementedError("TODO: Return whether _head is None.")
+        return self._head is None
 
     def size(self) -> int:
         """Return the number of nodes in the list."""
-        raise NotImplementedError("TODO: Return _size.")
+        return self._size
 
     def insert_front(self, data: object) -> None:
         """Create a new Node and link it at the head of the list."""
-        raise NotImplementedError("TODO: Link new Node as _head (updating _tail if empty).")
+        new_node = Node(data, self._head)
+        self._head = new_node
+        if self._tail is None:
+            self._tail = new_node
+        self._size += 1
 
     def insert_rear(self, data: object) -> None:
         """Create a new Node and link it at the tail of the list."""
-        raise NotImplementedError("TODO: Link new Node after _tail (updating _head if empty).")
+        new_node = Node(data)
+        if self._tail is None:
+            self._head = new_node
+            self._tail = new_node
+        else:
+            self._tail.next = new_node
+            self._tail = new_node
+        self._size += 1
 
     def remove_front(self) -> object:
         """Remove and return the head node's payload, raising an error if empty."""
-        raise NotImplementedError("TODO: Unlink _head node and advance _head pointer.")
+        if self._head is None:
+            raise IndexError("Cannot remove from an empty LinkedList.")
+        removed = self._head
+        self._head = removed.next
+        removed.next = None
+        if self._head is None:
+            self._tail = None
+        self._size -= 1
+        return removed.data
 
     def peek_front(self) -> object:
         """Return the head node's payload without removing it."""
-        raise NotImplementedError("TODO: Return _head.data or raise IndexError if empty.")
+        if self._head is None:
+            raise IndexError("Cannot peek into an empty LinkedList.")
+        return self._head.data
 
     def find(self, target: object) -> Node | None:
         """Traverse nodes from _head to locate a matching payload."""
-        raise NotImplementedError("TODO: Walk current = current.next until target matches or None.")
+        current = self._head
+        while current is not None:
+            if current.data == target:
+                return current
+            current = current.next
+        return None
 
     def remove_value(self, target: object) -> bool:
         """Unlink the first node matching `target` and return True if removed."""
-        raise NotImplementedError("TODO: Track previous/current pointers and bypass matched node.")
+        previous: Node | None = None
+        current = self._head
+        while current is not None:
+            if current.data == target:
+                if previous is None:
+                    self._head = current.next
+                else:
+                    previous.next = current.next
+                if current is self._tail:
+                    self._tail = previous
+                current.next = None
+                self._size -= 1
+                return True
+            previous = current
+            current = current.next
+        return False
 
     def __repr__(self) -> str:
         """Return a readable summary of the linked list nodes."""
-        raise NotImplementedError("TODO: Traverse from _head to format LinkedList state.")
+        if self._head is None:
+            return "LinkedList(empty)"
+
+        def _iter_reprs():
+            current = self._head
+            while current is not None:
+                yield repr(current.data)
+                current = current.next
+
+        return f"LinkedList({' -> '.join(_iter_reprs())})"
