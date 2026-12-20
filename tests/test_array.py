@@ -8,10 +8,7 @@ from src.structures.array import FixedArray
 
 
 class TestFixedArray(unittest.TestCase):
-    """Test cases for FixedArray capacity, indexing, and bounds checks."""
-
     def test_invalid_capacity_raises_error(self) -> None:
-        """Verify zero, negative, or non-integer capacity raises an explicit error."""
         for bad_capacity in (0, -1, -100):
             with self.assertRaises(ValueError):
                 FixedArray(bad_capacity)
@@ -20,7 +17,6 @@ class TestFixedArray(unittest.TestCase):
                 FixedArray(bad_type)
 
     def test_initial_empty_state(self) -> None:
-        """Verify newly created FixedArray(100) has size 0 and capacity 100."""
         families = FixedArray(100)
         self.assertEqual(families.capacity(), 100)
         self.assertEqual(families.size(), 0)
@@ -30,7 +26,6 @@ class TestFixedArray(unittest.TestCase):
         self.assertEqual(repr(families), "FixedArray(size=0, capacity=100)")
 
     def test_add_and_get_within_capacity(self) -> None:
-        """Verify items added manually can be retrieved by index."""
         families = FixedArray(100)
         for index in range(100):
             families.add(f"FAM-{index + 1:03d}")
@@ -44,7 +39,6 @@ class TestFixedArray(unittest.TestCase):
         self.assertEqual(families.get(99), "FAM-100")
 
     def test_capacity_overflow_raises_error(self) -> None:
-        """Verify adding beyond fixed capacity raises OverflowError."""
         families = FixedArray(2)
         families.add("FAM-001")
         families.add("FAM-002")
@@ -56,7 +50,6 @@ class TestFixedArray(unittest.TestCase):
         self.assertEqual(len(families._slots), 2)
 
     def test_set_updates_existing_slot(self) -> None:
-        """Verify set replaces an existing active slot without changing size."""
         families = FixedArray(5)
         families.add("FAM-001")
         families.add("FAM-002")
@@ -67,7 +60,6 @@ class TestFixedArray(unittest.TestCase):
         self.assertEqual(families.get(1), "FAM-002-UPDATED")
 
     def test_out_of_bounds_index_raises_error(self) -> None:
-        """Verify negative, unallocated, or out-of-range get/set raises IndexError."""
         families = FixedArray(5)
         with self.assertRaises(IndexError):
             families.get(0)
@@ -90,7 +82,6 @@ class TestFixedArray(unittest.TestCase):
                 families.set(bad_type, "X")
 
     def test_index_of_scans_only_active_slots(self) -> None:
-        """Verify index_of returns first match in active range or -1 if absent."""
         families = FixedArray(5)
         self.assertEqual(families.index_of(None), -1)
 
