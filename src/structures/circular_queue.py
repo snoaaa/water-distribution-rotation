@@ -22,29 +22,51 @@ class CircularQueue:
 
     def __init__(self) -> None:
         """Initialize an empty circular queue with front/rear pointers."""
-        raise NotImplementedError("TODO: Initialize _front = None, _rear = None, _size = 0.")
+        self._front: Node | None = None
+        self._rear: Node | None = None
+        self._size: int = 0
 
     def is_empty(self) -> bool:
         """Return True if there are no families in the circular queue."""
-        raise NotImplementedError("TODO: Return whether _front is None.")
+        return self._front is None
 
     def size(self) -> int:
         """Return the current number of nodes in the circular queue."""
-        raise NotImplementedError("TODO: Return _size.")
+        return self._size
 
     def enqueue(self, data: object) -> None:
         """Insert a new node at the rear while keeping `rear.next -> front`."""
-        raise NotImplementedError("TODO: Link new Node after _rear and point its next to _front.")
+        new_node = Node(data)
+        if self._front is None or self._rear is None:
+            new_node.next = new_node
+            self._front = new_node
+            self._rear = new_node
+        else:
+            new_node.next = self._front
+            self._rear.next = new_node
+            self._rear = new_node
+        self._size += 1
 
     def dequeue(self) -> object:
         """Remove and return the front node's payload while maintaining circularity."""
-        raise NotImplementedError(
-            "TODO: Handle empty, single-node (_front == _rear), and multi-node pointer unlink."
-        )
+        if self._front is None or self._rear is None:
+            raise IndexError("Cannot dequeue from an empty CircularQueue.")
+        removed = self._front
+        if self._front is self._rear:
+            self._front = None
+            self._rear = None
+        else:
+            self._front = removed.next
+            self._rear.next = self._front
+        removed.next = None
+        self._size -= 1
+        return removed.data
 
     def peek_front(self) -> object:
         """Return the payload at `_front` without modifying pointers."""
-        raise NotImplementedError("TODO: Return _front.data or raise IndexError if empty.")
+        if self._front is None:
+            raise IndexError("Cannot peek into an empty CircularQueue.")
+        return self._front.data
 
     def rotate_front_to_rear(self) -> object:
         """Advance front/rear pointers one step so the served family moves to the back.
@@ -53,7 +75,12 @@ class CircularQueue:
             Must move pointers directly (`_rear = _front; _front = _front.next`)
             without using modulo arithmetic or reallocating nodes unnecessarily.
         """
-        raise NotImplementedError("TODO: Advance _rear and _front pointers by one node.")
+        if self._front is None or self._rear is None:
+            raise IndexError("Cannot rotate an empty CircularQueue.")
+        served = self._front
+        self._rear = self._front
+        self._front = self._front.next
+        return served.data
 
     def traverse_full_cycle(self) -> FixedArray:
         """Walk one complete cycle starting from `_front` back to `_front` via pointers.
@@ -61,10 +88,22 @@ class CircularQueue:
         Returns:
             FixedArray snapshot showing the full circular traversal in order.
         """
-        raise NotImplementedError(
-            "TODO: Start at _front, follow current = current.next until returning to _front."
-        )
+        if self._front is None:
+            return FixedArray(1)
+        snapshot = FixedArray(self._size)
+        current: Node | None = self._front
+        while current is not None:
+            snapshot.add(current.data)
+            current = current.next
+            if current is self._front:
+                break
+        return snapshot
 
     def __repr__(self) -> str:
         """Return a readable summary of the circular queue from front to rear."""
-        raise NotImplementedError("TODO: Format CircularQueue size and front/rear overview.")
+        if self._front is None or self._rear is None:
+            return "CircularQueue(size=0, front=None, rear=None)"
+        return (
+            f"CircularQueue(size={self._size}, "
+            f"front={self._front.data!r}, rear={self._rear.data!r})"
+        )
