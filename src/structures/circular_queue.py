@@ -1,9 +1,4 @@
-"""Pointer-based Circular Queue implemented on top of a Linked List.
-
-Critical Grading Constraint (Project 3):
-- Implement CircularQueue using linked Node pointers (`rear.next -> front`).
-- Do NOT use the modulo (`%`) array-index trick or built-in deque/queue classes.
-"""
+"""Pointer-based CircularQueue using linked Nodes (_rear.next -> _front, no modulo)."""
 
 from __future__ import annotations
 
@@ -12,30 +7,20 @@ from src.structures.node import Node
 
 
 class CircularQueue:
-    """FIFO circular queue backed by circularly linked Node references.
-
-    Invariant (when non-empty):
-        - `_front` points to the next family to be served.
-        - `_rear` points to the most recently queued/rotated family.
-        - `_rear.next` always points back to `_front`.
-    """
+    """FIFO circular queue keeping `_rear.next is _front` whenever non-empty."""
 
     def __init__(self) -> None:
-        """Initialize an empty circular queue with front/rear pointers."""
         self._front: Node | None = None
         self._rear: Node | None = None
         self._size: int = 0
 
     def is_empty(self) -> bool:
-        """Return True if there are no families in the circular queue."""
         return self._front is None
 
     def size(self) -> int:
-        """Return the current number of nodes in the circular queue."""
         return self._size
 
     def enqueue(self, data: object) -> None:
-        """Insert a new node at the rear while keeping `rear.next -> front`."""
         new_node = Node(data)
         if self._front is None or self._rear is None:
             new_node.next = new_node
@@ -48,7 +33,6 @@ class CircularQueue:
         self._size += 1
 
     def dequeue(self) -> object:
-        """Remove and return the front node's payload while maintaining circularity."""
         if self._front is None or self._rear is None:
             raise IndexError("Cannot dequeue from an empty CircularQueue.")
         removed = self._front
@@ -63,18 +47,12 @@ class CircularQueue:
         return removed.data
 
     def peek_front(self) -> object:
-        """Return the payload at `_front` without modifying pointers."""
         if self._front is None:
             raise IndexError("Cannot peek into an empty CircularQueue.")
         return self._front.data
 
     def rotate_front_to_rear(self) -> object:
-        """Advance front/rear pointers one step so the served family moves to the back.
-
-        Note:
-            Must move pointers directly (`_rear = _front; _front = _front.next`)
-            without using modulo arithmetic or reallocating nodes unnecessarily.
-        """
+        """Move `_front` to `_rear` via pointer advancement without modulo."""
         if self._front is None or self._rear is None:
             raise IndexError("Cannot rotate an empty CircularQueue.")
         served = self._front
@@ -83,11 +61,7 @@ class CircularQueue:
         return served.data
 
     def traverse_full_cycle(self) -> FixedArray:
-        """Walk one complete cycle starting from `_front` back to `_front` via pointers.
-
-        Returns:
-            FixedArray snapshot showing the full circular traversal in order.
-        """
+        """Walk one full cycle from `_front` back to `_front` into a FixedArray."""
         if self._front is None:
             return FixedArray(1)
         snapshot = FixedArray(self._size)
@@ -100,7 +74,6 @@ class CircularQueue:
         return snapshot
 
     def __repr__(self) -> str:
-        """Return a readable summary of the circular queue from front to rear."""
         if self._front is None or self._rear is None:
             return "CircularQueue(size=0, front=None, rear=None)"
         return (

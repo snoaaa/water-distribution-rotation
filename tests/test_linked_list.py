@@ -9,8 +9,6 @@ from src.structures.node import Node
 
 
 def _collect_via_pointers(linked_list: LinkedList) -> tuple[object, ...]:
-    """Walk `_head` pointers manually to collect payloads in order."""
-
     def _iter_payloads():
         current = linked_list._head
         while current is not None:
@@ -21,17 +19,13 @@ def _collect_via_pointers(linked_list: LinkedList) -> tuple[object, ...]:
 
 
 class TestNode(unittest.TestCase):
-    """Test cases for singly-linked Node pointer behavior and formatting."""
-
     def test_stores_data_and_default_next_pointer(self) -> None:
-        """Verify Node stores payload and defaults next pointer to None."""
         node = Node("FAM-001")
         self.assertEqual(node.data, "FAM-001")
         self.assertIsNone(node.next)
         self.assertEqual(repr(node), "Node(data='FAM-001', next=None)")
 
     def test_links_next_node_and_avoids_cycle_recursion_in_repr(self) -> None:
-        """Verify Node links to next_node and formats cycles without RecursionError."""
         tail = Node("FAM-002")
         head = Node("FAM-001", tail)
         self.assertIs(head.next, tail)
@@ -41,14 +35,11 @@ class TestNode(unittest.TestCase):
         self.assertEqual(repr(tail), "Node(data='FAM-002', next=Node(...))")
 
     def test_rejects_non_node_next_pointer(self) -> None:
-        """Verify passing a non-Node object as next_node raises TypeError."""
         with self.assertRaises(TypeError):
             Node("FAM-001", "not-a-node")
 
 
 class TestLinkedList(unittest.TestCase):
-    """Test cases for singly linked list insertion, traversal, and removal."""
-
     def _assert_tail(self, linked_list: LinkedList, expected_data: object) -> None:
         tail = linked_list._tail
         if tail is None:
@@ -57,7 +48,6 @@ class TestLinkedList(unittest.TestCase):
         self.assertIsNone(tail.next)
 
     def test_empty_state_and_boundary_errors(self) -> None:
-        """Verify empty list state and IndexError on remove_front/peek_front."""
         linked = LinkedList()
         self.assertTrue(linked.is_empty())
         self.assertEqual(linked.size(), 0)
@@ -73,7 +63,6 @@ class TestLinkedList(unittest.TestCase):
             linked.remove_front()
 
     def test_insert_front_and_rear_order(self) -> None:
-        """Verify head/tail pointers stay consistent after front/rear insertions."""
         linked = LinkedList()
         linked.insert_front("FAM-002")
         self.assertIs(linked._head, linked._tail)
@@ -97,7 +86,6 @@ class TestLinkedList(unittest.TestCase):
         )
 
     def test_insert_rear_on_empty_initializes_head_and_tail(self) -> None:
-        """Verify insert_rear on an empty list sets both _head and _tail."""
         linked = LinkedList()
         linked.insert_rear("FAM-001")
         self.assertEqual(linked.size(), 1)
@@ -105,7 +93,6 @@ class TestLinkedList(unittest.TestCase):
         self.assertEqual(linked.peek_front(), "FAM-001")
 
     def test_remove_front_from_single_and_multi_node(self) -> None:
-        """Verify unlinking head updates _head and _tail accurately."""
         linked = LinkedList()
         linked.insert_rear("FAM-001")
         linked.insert_rear("FAM-002")
@@ -131,7 +118,6 @@ class TestLinkedList(unittest.TestCase):
         self.assertEqual(linked.peek_front(), "FAM-004")
 
     def test_find_returns_matching_node_or_none(self) -> None:
-        """Verify pointer walk finds head, middle, tail, first duplicate, or None."""
         linked = LinkedList()
         linked.insert_rear("FAM-001")
         linked.insert_rear("FAM-002")
@@ -147,7 +133,6 @@ class TestLinkedList(unittest.TestCase):
         self.assertIsNone(linked.find("FAM-999"))
 
     def test_remove_value_head_middle_tail_single_and_missing(self) -> None:
-        """Verify removing single, head, middle, tail, duplicate, or missing values."""
         single = LinkedList()
         single.insert_rear("ONLY")
         self.assertTrue(single.remove_value("ONLY"))

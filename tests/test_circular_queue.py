@@ -8,8 +8,6 @@ from src.structures.circular_queue import CircularQueue
 
 
 class TestCircularQueue(unittest.TestCase):
-    """Test cases for circular linked-list queue operations and full-cycle tracing."""
-
     def _assert_circular_invariant(self, queue: CircularQueue) -> None:
         front = queue._front
         rear = queue._rear
@@ -18,7 +16,6 @@ class TestCircularQueue(unittest.TestCase):
         self.assertIs(rear.next, front)
 
     def test_empty_queue_state_and_errors(self) -> None:
-        """Verify empty queue state and IndexError on peek, dequeue, and rotate."""
         queue = CircularQueue()
         self.assertTrue(queue.is_empty())
         self.assertEqual(queue.size(), 0)
@@ -37,7 +34,6 @@ class TestCircularQueue(unittest.TestCase):
             queue.rotate_front_to_rear()
 
     def test_enqueue_maintains_rear_to_front_pointer(self) -> None:
-        """Verify rear.next always points back to front."""
         queue = CircularQueue()
         queue.enqueue("FAM-001")
         self.assertEqual(queue.size(), 1)
@@ -56,7 +52,6 @@ class TestCircularQueue(unittest.TestCase):
         )
 
     def test_rotate_front_to_rear_advances_pointers(self) -> None:
-        """Verify served family moves to the back without modulo arithmetic."""
         single = CircularQueue()
         single.enqueue("ONLY")
         only_node = single._front
@@ -86,7 +81,6 @@ class TestCircularQueue(unittest.TestCase):
         self._assert_circular_invariant(queue)
 
     def test_dequeue_single_node_resets_pointers(self) -> None:
-        """Verify dequeuing from multi-node down to last node updates pointers cleanly."""
         queue = CircularQueue()
         queue.enqueue("FAM-001")
         queue.enqueue("FAM-002")
@@ -114,7 +108,6 @@ class TestCircularQueue(unittest.TestCase):
         self._assert_circular_invariant(queue)
 
     def test_traverse_full_cycle_returns_all_nodes_once(self) -> None:
-        """Verify full-cycle traversal visits each family once and terminates."""
         queue = CircularQueue()
         for index in range(1, 101):
             queue.enqueue(f"FAM-{index:03d}")
