@@ -73,4 +73,5 @@ All structural extras stay faithful to the baseline problem while improving clar
 | Optional `quarter` field on `Family` | Identifies village zones in reports/offline CSV | Optional metadata (`<= 20%`) |
 | `TurnRecord` & `SimulationSummary` | Clean tracing for 7-day x 3-turn output & manual trace comparison | Plain domain records |
 | `tools/check_constraints.py` + `unittest` | Prevents forbidden imports, `.append()`, `sort()`, and `%` modulo tricks | Dev tooling only (zero impact on pure `src/`) |
+| Optional tkinter window (`python main.py --gui`) | Draws the live CircularQueue line (`front`/`rear`/`rear.next`), a board with every family's litres, the missed-turn Stack and an animated 7-day run for the demo | Standard-library only; same services as the console menu, which stays the default (`<= 20%`) |
 | Draw.io + Mermaid diagrams | Clean ISO flowcharts and pointer-state visuals for report & slides | Standard academic tooling |

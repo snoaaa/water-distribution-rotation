@@ -27,6 +27,7 @@ ALLOWED_LAYER_IMPORTS: dict[str, set[str]] = {
     "services": {"services", "models", "structures", "config"},
     "scenarios": {"scenarios", "services", "models", "structures", "config"},
     "cli": {"cli", "scenarios", "services", "models", "structures", "config"},
+    "gui": {"gui", "scenarios", "services", "models", "structures", "config"},
 }
 
 
