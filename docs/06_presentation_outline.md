@@ -9,15 +9,15 @@
 
 | Order | Required Section | Format | Target Time | Owner |
 |-------|------------------|--------|-------------|-------|
-| 1 | Topic's need and objectives | PowerPoint | ~45 sec | _TBD_ |
-| 2 | Presentation of the flowchart | PowerPoint | ~45 sec | _TBD_ |
-| 3 | Tools used | PowerPoint | ~30 sec | _TBD_ |
-| 4 | Presentation of Python code (modules, functions, pointer structures) | **Live IDE** | ~1 min 15 sec | _TBD_ |
-| 5 | Test of the code with main scenarios (Scenario 1 & Scenario 2) | **Live Program** | ~1 min 30 sec | _TBD_ |
-| 6 | Analysis / comment of the program | PowerPoint | ~45 sec | _TBD_ |
-| 7 | Limitations of the solution | PowerPoint | ~30 sec | _TBD_ |
-| 8 | Recommendations | PowerPoint | ~30 sec | _TBD_ |
-| 9 | References | PowerPoint | ~10 sec | _TBD_ |
+| 1 | Topic's need and objectives | PowerPoint | ~45 sec | Alex Chen |
+| 2 | Presentation of the flowchart | PowerPoint | ~45 sec | Sam Rodriguez |
+| 3 | Tools used | PowerPoint | ~30 sec | Riley Park |
+| 4 | Presentation of Python code (modules, functions, pointer structures) | **Live IDE** | ~1 min 15 sec | Alex Chen |
+| 5 | Test of the code with main scenarios (Scenario 1 & Scenario 2) | **Live Program** | ~1 min 30 sec | Sam Rodriguez |
+| 6 | Analysis / comment of the program | PowerPoint | ~45 sec | Riley Park |
+| 7 | Limitations of the solution | PowerPoint | ~30 sec | Alex Chen |
+| 8 | Recommendations | PowerPoint | ~30 sec | Sam Rodriguez |
+| 9 | References | PowerPoint | ~10 sec | Riley Park |
 
 **Total Target Duration:** ~6 minutes (comfortably inside the 5–7 minute window).
 
