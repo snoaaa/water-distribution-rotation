@@ -2,39 +2,42 @@
 
 from __future__ import annotations
 
+from src.config import BOREHOLE_ACTIVE, BOREHOLE_DRY
+
 
 class Borehole:
-    """Models the village borehole state (active vs. dried/paused during shortage).
-
-    System Requirement (Project 3):
-        Must handle water shortage: if the borehole dries, pause the queue
-        without discarding family positions or missed-turn history.
-    """
+    """Village borehole state (ACTIVE vs. DRY/paused during shortage)."""
 
     def __init__(self, name: str = "Far North Village Borehole") -> None:
-        """Initialize borehole as active and not paused."""
-        raise NotImplementedError("TODO: Initialize borehole name, water state, and pause flag.")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("name must be a non-empty string.")
+        self.name: str = name.strip()
+        self.state: str = BOREHOLE_ACTIVE
+        self.paused: bool = False
 
     def is_active(self) -> bool:
-        """Return True if the borehole currently has water to distribute."""
-        raise NotImplementedError("TODO: Check whether operational state is ACTIVE.")
+        return self.state == BOREHOLE_ACTIVE and not self.paused
 
     def is_paused(self) -> bool:
-        """Return True if queue rotation is currently paused due to shortage."""
-        raise NotImplementedError("TODO: Return current shortage pause state.")
+        return self.paused
 
     def trigger_shortage(self) -> None:
-        """Mark the borehole as DRY and pause the distribution queue."""
-        raise NotImplementedError("TODO: Set state to DRY and set paused flag to True.")
+        self.state = BOREHOLE_DRY
+        self.paused = True
 
     def restore_water(self) -> None:
-        """Restore borehole water availability and unpause queue rotation."""
-        raise NotImplementedError("TODO: Set state to ACTIVE and set paused flag to False.")
+        self.state = BOREHOLE_ACTIVE
+        self.paused = False
 
     def dispense_slot(self, liters: int) -> int:
-        """Dispense one water slot (20L) if active; reject or return 0 when dry."""
-        raise NotImplementedError("TODO: Verify borehole is active before dispensing liters.")
+        """Dispense `liters` when active, or return 0 when dry/paused."""
+        if isinstance(liters, bool) or not isinstance(liters, int):
+            raise TypeError("liters must be an integer.")
+        if liters <= 0:
+            raise ValueError("liters must be greater than zero.")
+        if not self.is_active():
+            return 0
+        return liters
 
     def __repr__(self) -> str:
-        """Return a human-readable borehole status string."""
-        raise NotImplementedError("TODO: Return formatted Borehole status string.")
+        return f"Borehole(name={self.name!r}, state={self.state!r}, paused={self.paused})"

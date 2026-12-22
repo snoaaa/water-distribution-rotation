@@ -3,15 +3,32 @@
 from __future__ import annotations
 
 from src.models.records import SimulationSummary
+from src.scenarios.scenario_setup import build_default_simulation
+
+RECOVERY_DAY = 6
+
+
+def _is_absent(day: int, turn_number: int) -> bool:
+    return (
+        (day == 2 and turn_number == 2)
+        or (day == 4 and turn_number == 3)
+        or (day == 5 and turn_number == 1)
+    )
 
 
 def run_scenario_normal_cycle() -> SimulationSummary:
-    """Simulate a baseline 7-day (3 turns/day) cycle across 100 families.
+    """Simulate 7 days with 3 deterministic absences and 1 Stack recovery on day 6."""
+    simulation = build_default_simulation()
+    manager = simulation.rotation_manager
 
-    Expected scenario flow:
-        1. Register 100 families into FixedArray and load into CircularQueue.
-        2. Run 7 days x 3 turns per day, dispensing 20L slots and rotating pointers.
-        3. Simulate selected families missing their turn (pushed onto missed Stack).
-        4. Trace a full circular queue cycle and return the scenario summary.
-    """
-    raise NotImplementedError("TODO: Implement Scenario 1 (normal 7-day rotation + missed turns).")
+    for day in range(1, simulation.days + 1):
+        if day == RECOVERY_DAY:
+            manager.recover_last_missed_family(day, 0)
+        for turn_number in range(1, simulation.turns_per_day + 1):
+            simulation.run_turn(day, turn_number, not _is_absent(day, turn_number))
+
+    cycle = manager.get_queue_snapshot()
+    if cycle.size() != manager.queue_size():
+        raise RuntimeError("Full-cycle traversal did not visit every queued family once.")
+
+    return simulation.build_summary_report()

@@ -3,18 +3,16 @@
 from __future__ import annotations
 
 
-class TurnRecord:
-    """Immutable-style record describing the outcome of a single rotation turn.
+def _validate_non_negative_int(name: str, value: int) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer.")
+    if value < 0:
+        raise ValueError(f"{name} cannot be negative.")
+    return value
 
-    Attributes:
-        day: Simulation day index (1-based, or 0 for manual interactive turns).
-        turn_number: Turn slot within the day (1..3, or sequential step).
-        family_id: Identifier of the affected family, or None if paused/empty.
-        outcome: Outcome constant from `src.config` (e.g., SERVED, MISSED, PAUSED_SHORTAGE).
-        liters_dispensed: Liters allocated in this turn (20 or 0).
-        borehole_state: Borehole state during the turn (ACTIVE or DRY).
-        note: Optional human-readable trace note.
-    """
+
+class TurnRecord:
+    """Record capturing the outcome of a single rotation turn."""
 
     def __init__(
         self,
@@ -26,26 +24,36 @@ class TurnRecord:
         borehole_state: str,
         note: str = "",
     ) -> None:
-        """Initialize a turn event record."""
-        raise NotImplementedError("TODO: Store turn record attributes for tracing and reporting.")
+        if not isinstance(outcome, str) or not outcome.strip():
+            raise ValueError("outcome must be a non-empty string.")
+        if not isinstance(borehole_state, str) or not borehole_state.strip():
+            raise ValueError("borehole_state must be a non-empty string.")
+        if not isinstance(note, str):
+            raise TypeError("note must be a string.")
+
+        self.day: int = _validate_non_negative_int("day", day)
+        self.turn_number: int = _validate_non_negative_int("turn_number", turn_number)
+        self.family_id: int | str | None = family_id
+        self.outcome: str = outcome.strip()
+        self.liters_dispensed: int = _validate_non_negative_int(
+            "liters_dispensed",
+            liters_dispensed,
+        )
+        self.borehole_state: str = borehole_state.strip()
+        self.note: str = note
 
     def __repr__(self) -> str:
-        """Return a readable one-line trace summary of the turn."""
-        raise NotImplementedError("TODO: Return formatted TurnRecord summary.")
+        note_part = f", note={self.note!r}" if self.note else ""
+        return (
+            f"TurnRecord(day={self.day}, turn={self.turn_number}, "
+            f"family_id={self.family_id!r}, outcome={self.outcome!r}, "
+            f"liters={self.liters_dispensed}, "
+            f"borehole={self.borehole_state!r}{note_part})"
+        )
 
 
 class SimulationSummary:
-    """Aggregated counters produced by a multi-day distribution simulation or scenario.
-
-    Attributes:
-        days_simulated: Total days executed.
-        turns_executed: Total turn slots attempted.
-        total_liters_dispensed: Total liters of water distributed.
-        turns_served: Count of turns where a family received 20L.
-        turns_missed: Count of turns pushed onto the missed-turn Stack.
-        shortage_pauses: Count of turns blocked while borehole was DRY.
-        remaining_missed_stack_size: Number of unresolved entries on the missed Stack.
-    """
+    """Aggregated totals for a multi-day distribution simulation or scenario."""
 
     def __init__(
         self,
@@ -57,9 +65,34 @@ class SimulationSummary:
         shortage_pauses: int,
         remaining_missed_stack_size: int,
     ) -> None:
-        """Initialize simulation summary totals."""
-        raise NotImplementedError("TODO: Store aggregated simulation summary counts.")
+        self.days_simulated: int = _validate_non_negative_int(
+            "days_simulated",
+            days_simulated,
+        )
+        self.turns_executed: int = _validate_non_negative_int(
+            "turns_executed",
+            turns_executed,
+        )
+        self.total_liters_dispensed: int = _validate_non_negative_int(
+            "total_liters_dispensed",
+            total_liters_dispensed,
+        )
+        self.turns_served: int = _validate_non_negative_int("turns_served", turns_served)
+        self.turns_missed: int = _validate_non_negative_int("turns_missed", turns_missed)
+        self.shortage_pauses: int = _validate_non_negative_int(
+            "shortage_pauses",
+            shortage_pauses,
+        )
+        self.remaining_missed_stack_size: int = _validate_non_negative_int(
+            "remaining_missed_stack_size",
+            remaining_missed_stack_size,
+        )
 
     def __repr__(self) -> str:
-        """Return a readable multi-field simulation summary string."""
-        raise NotImplementedError("TODO: Return formatted SimulationSummary.")
+        return (
+            f"SimulationSummary(days={self.days_simulated}, "
+            f"turns={self.turns_executed}, liters={self.total_liters_dispensed}, "
+            f"served={self.turns_served}, missed={self.turns_missed}, "
+            f"pauses={self.shortage_pauses}, "
+            f"missed_stack={self.remaining_missed_stack_size})"
+        )

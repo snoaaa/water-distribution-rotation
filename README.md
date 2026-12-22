@@ -96,6 +96,11 @@ water-distribution-rotation/
 │   ├── cli/                             # Offline console UI
 │   │   ├── display.py                   # Formatted tables & status views
 │   │   └── menu.py                      # Interactive console menu
+│   ├── gui/                             # Optional offline desktop window (stdlib tkinter)
+│   │   ├── animation.py                 # Easing curves & clock-based tween runner
+│   │   ├── layout.py                    # Queue-line & family-board geometry
+│   │   ├── widgets.py                   # Canvas push buttons & speed picker
+│   │   └── window.py                    # Queue line, 100-family board (litres), Stack, logs
 │   └── scenarios/                       # Mandatory demonstration scenarios
 │       ├── scenario_normal_cycle.py     # Scenario 1: Normal 7-day cycle
 │       └── scenario_water_shortage.py   # Scenario 2: Borehole dry/pause & resume
@@ -107,7 +112,9 @@ water-distribution-rotation/
     ├── test_stack.py
     ├── test_models.py
     ├── test_rotation_manager.py
-    └── test_scenarios.py
+    ├── test_scenarios.py
+    ├── test_menu.py                     # Console menu input & dispatch
+    └── test_gui.py                      # GUI layout, launch flag & window actions
 ```
 
 ### Architecture Layering
@@ -117,6 +124,9 @@ Dependencies flow strictly downward (enforced by `tools/check_constraints.py`):
 ```mermaid
 flowchart LR
     MAIN["main.py / app.py"] --> CLI["src/cli"]
+    MAIN --> GUI["src/gui"]
+    GUI --> SCEN
+    GUI --> SERV
     CLI --> SCEN["src/scenarios"]
     CLI --> SERV["src/services"]
     SCEN --> SERV
@@ -152,9 +162,14 @@ python tools/check_constraints.py
 # Run the test suite
 python -m unittest discover -s tests -p "test_*.py" -v
 
-# Run the application (once modules are implemented)
+# Run the offline console menu (default)
 python main.py
+
+# Or open the offline desktop window (same features, drawn live)
+python main.py --gui
 ```
+
+The window shows the CircularQueue as an animated line (`front` cards, `...`, `rear`, and the `rear.next` link), a 10 x 10 board with the litres each family has received, the missed-turn Stack, a turn log and a Families table. Keys `1`-`9` press the matching buttons. The GUI uses **tkinter**, which ships with the standard Python installer, so it still needs no `pip install`. The console menu never imports it and remains the primary interface required by the specification.
 
 > Using an AI coding assistant? Point it to [AGENTS.md](AGENTS.md) so it follows all course constraints and keeps code clear with concise, human-style comments.
 
