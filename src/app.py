@@ -15,7 +15,6 @@ USAGE = "Usage: python main.py          (offline console menu)\n       python ma
 
 
 def create_services() -> tuple[RotationManager, DistributionSimulation]:
-    """Wire an empty registry, an active borehole, and the rotation and simulation services."""
     rotation_manager = RotationManager(FamilyRegistry(), Borehole())
     return rotation_manager, DistributionSimulation(rotation_manager)
 
@@ -34,8 +33,8 @@ def run_console() -> None:
 
 
 def run_gui() -> None:
-    """Open the tkinter window; tkinter is imported here so the console never depends on it."""
     try:
+        # Lazy import keeps the console startup independent of tkinter
         import tkinter
 
         from src.gui.window import launch_window

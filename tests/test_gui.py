@@ -17,7 +17,7 @@ try:
     import tkinter as tk
 
     from src.gui.window import RotationWindow, litre_fill
-except ImportError:  # Python built without tkinter
+except ImportError:
     tk = None
 
 
@@ -44,7 +44,9 @@ class TestBoardAndLineLayout(unittest.TestCase):
         self.assertEqual(cell_index_at(65, 35, (10, 0), (50, 30), 10, 5), -1)
 
     def test_long_queue_shows_front_cards_ellipsis_and_rear(self) -> None:
-        slot = lambda index, count: line_slot(index, count, 6, 100, 60, 480, 540)  # noqa: E731
+        def slot(index: int, count: int) -> tuple[float, bool]:
+            return line_slot(index, count, 6, 100, 60, 480, 540)
+
         self.assertEqual(slot(0, 100), (100, True))
         self.assertEqual(slot(5, 100), (400, True))
         self.assertEqual(slot(6, 100), (480, False))
@@ -270,9 +272,14 @@ class TestRotationWindow(unittest.TestCase):
         self.window.buttons["2"].invoke()
         self.assertEqual(self.manager.peek_next_family().family_id, "FAM-001")
 
-    def test_speed_picker_changes_speed(self) -> None:
+    def test_speed_picker_changes_speed_and_ignores_outside_clicks(self) -> None:
         self.window.speed_control.select("Fast")
         self.assertEqual(self.window.speed, "Fast")
+
+        outside_event = type("Event", (), {"x": -15, "y": 10})()
+        self.window.speed_control._click(outside_event)
+        self.assertEqual(self.window.speed, "Fast")
+
         with self.assertRaises(ValueError):
             self.window.speed_control.select("Warp")
 

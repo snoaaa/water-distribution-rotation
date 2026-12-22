@@ -119,6 +119,7 @@ class TestRotationManager(unittest.TestCase):
         record = manager.serve_next_turn(True)
 
         self.assertIsNone(manager.peek_next_family())
+        self.assertIsNone(manager.peek_rear_family())
         self.assertEqual(record.outcome, TURN_EMPTY_QUEUE)
         self.assertIsNone(record.family_id)
 

@@ -39,7 +39,6 @@ class DistributionSimulation:
         self._turn_log: FixedArray = FixedArray(self.days * self.turns_per_day)
 
     def run_turn(self, day: int, turn_number: int, family_present: bool = True) -> TurnRecord:
-        """Execute one scheduled turn and log its TurnRecord."""
         if _validate_positive_int("day", day) > self.days:
             raise ValueError(f"day must be between 1 and {self.days}.")
         if _validate_positive_int("turn_number", turn_number) > self.turns_per_day:
@@ -53,7 +52,6 @@ class DistributionSimulation:
         return record
 
     def run_day(self, day: int) -> FixedArray:
-        """Run every turn of `day` with all families present."""
         day_records = FixedArray(self.turns_per_day)
         for turn_number in range(1, self.turns_per_day + 1):
             day_records.add(self.run_turn(day, turn_number))
@@ -65,7 +63,6 @@ class DistributionSimulation:
         return self.build_summary_report()
 
     def build_summary_report(self) -> SimulationSummary:
-        """Tally totals straight from the logged TurnRecords."""
         last_day = 0
         total_liters = 0
         served = 0

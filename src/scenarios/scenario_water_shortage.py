@@ -12,12 +12,7 @@ ABSENT_TURN = 3
 
 
 def run_scenario_water_shortage() -> SimulationSummary:
-    """Dry the borehole for all of day 4, then resume on day 5 from the paused family.
-
-    One family misses its turn on day 2 so the missed stack is also shown to survive
-    the shortage. Raises RuntimeError if the pause moves the queue or the stack, or if
-    the first served family after recovery is not the one that was paused.
-    """
+    """Pause on a dry day 4 while preserving queue/stack state, then resume on day 5."""
     simulation = build_default_simulation()
     manager = simulation.rotation_manager
 

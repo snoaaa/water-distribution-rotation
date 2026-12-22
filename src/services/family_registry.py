@@ -12,17 +12,18 @@ class FamilyRegistry:
 
     def __init__(self, capacity: int = TOTAL_FAMILIES) -> None:
         self._families: FixedArray = FixedArray(capacity)
+        self._families_by_id: dict[int | str, Family] = {}
 
     def register_family(self, family: Family) -> None:
-        """Add a family, rejecting duplicate IDs; FixedArray raises OverflowError when full."""
+        """Add a unique family; FixedArray raises OverflowError when full."""
         if not isinstance(family, Family):
             raise TypeError("family must be a Family instance.")
-        if self.find_family_by_id(family.family_id) is not None:
+        if family.family_id in self._families_by_id:
             raise ValueError(f"family_id {family.family_id!r} is already registered.")
         self._families.add(family)
+        self._families_by_id[family.family_id] = family
 
     def initialize_default_families(self, count: int = TOTAL_FAMILIES) -> None:
-        """Register `count` families with IDs FAM-001, FAM-002, ... in order."""
         if isinstance(count, bool) or not isinstance(count, int):
             raise TypeError("count must be an integer.")
         if count <= 0:
@@ -38,12 +39,10 @@ class FamilyRegistry:
         return self._families.get(index)
 
     def find_family_by_id(self, family_id: int | str) -> Family | None:
-        """Return the family with `family_id`, or None when it is not registered."""
-        for index in range(self._families.size()):
-            family = self._families.get(index)
-            if family.family_id == family_id:
-                return family
-        return None
+        # Reject booleans because Python treats True == 1 in dict lookups
+        if isinstance(family_id, bool):
+            return None
+        return self._families_by_id.get(family_id)
 
     def total_registered(self) -> int:
         return self._families.size()

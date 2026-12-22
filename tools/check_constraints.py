@@ -1,11 +1,4 @@
-"""Static AST checker enforcing the course Global Rules across `main.py` and `src/`.
-
-Verifies that application code does not use:
-- Forbidden imports (`array`, `bisect`, `collections`, `heapq`, `queue`)
-- Forbidden list/sorting operations (`.append`, `.extend`, `.insert`, `.reverse`, `.sort`, `sorted`, `reversed`)
-- Modulo (`%` / `%=`) arithmetic inside `src/structures/circular_queue.py`
-- Relative imports inside `src/` or upward layer imports that break modular architecture
-"""
+"""Static AST checker enforcing course Global Rules across `main.py` and `src/`."""
 
 from __future__ import annotations
 
@@ -32,7 +25,6 @@ ALLOWED_LAYER_IMPORTS: dict[str, set[str]] = {
 
 
 def _top_layer(rel_posix: str) -> str | None:
-    """Return the package layer name under `src/`, or None for root modules."""
     if not rel_posix.startswith("src/"):
         return None
     parts = rel_posix.split("/")
@@ -42,7 +34,6 @@ def _top_layer(rel_posix: str) -> str | None:
 
 
 def _check_imports(node: ast.AST, rel_posix: str, layer: str | None) -> list[str]:
-    """Check a single import AST node for forbidden modules, relative imports, and layer violations."""
     violations: list[str] = []
     if isinstance(node, ast.ImportFrom) and node.level > 0 and rel_posix.startswith("src/"):
         violations.append(
@@ -69,7 +60,7 @@ def _check_imports(node: ast.AST, rel_posix: str, layer: str | None) -> list[str
                 allowed = ALLOWED_LAYER_IMPORTS.get(layer)
                 if (
                     allowed is not None
-                    and target_layer in ALLOWED_LAYER_IMPORTS
+                    and (target_layer in ALLOWED_LAYER_IMPORTS or target_layer == "config")
                     and target_layer not in allowed
                 ):
                     violations.append(
@@ -111,14 +102,12 @@ def check_source(source: str, rel_posix: str) -> list[str]:
 
 
 def check_file(file_path: Path) -> list[str]:
-    """Read and check a single Python file relative to the repository root."""
     rel_posix = file_path.relative_to(ROOT_DIR).as_posix()
     source = file_path.read_text(encoding="utf-8")
     return check_source(source, rel_posix)
 
 
 def run_all_checks() -> list[str]:
-    """Run constraint checks across `main.py` and all Python files in `src/`."""
     all_violations: list[str] = []
     if MAIN_FILE.exists():
         all_violations.extend(check_file(MAIN_FILE))
@@ -128,7 +117,6 @@ def run_all_checks() -> list[str]:
 
 
 def main() -> int:
-    """CLI entry point returning 0 when compliant, 1 if violations exist."""
     violations = run_all_checks()
     if violations:
         print("Constraint check FAILED:")

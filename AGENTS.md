@@ -33,20 +33,21 @@ Write code that reads like a human teammate wrote it and can be explained easily
 
 - **Self-explaining code over comments:** Use clear names (`current_family`, `served_liters`, `is_borehole_dry`) and small functions with early returns. If code needs comments to explain what it does, simplify the code.
 - **Minimal comments only:**
-  - Never add comments that narrate obvious syntax (`# increment size`, `# check if empty`, `# loop over days`) or `# type: ignore` clutter.
-  - Add a brief 1-line inline comment **only** for a non-obvious **why** or tricky invariant (e.g., `# Avoid recursing into self.next on circular links`).
+  - Never add comments that narrate obvious syntax (`# increment size`, `# check if empty`, `# loop over days`), `# type: ignore` clutter, or banner/section dividers (`# === ... ===`, `# --- ... ---`).
+  - Add a brief 1-line inline comment **only** for a non-obvious **why**, tuple/data shape, or tricky invariant (e.g., `# Avoid recursing into self.next on circular links`).
 - **Minimal docstrings:**
-  - Use a short 1-line module docstring and a concise class docstring.
-  - Do **not** add docstrings to straightforward methods (`is_empty`, `size`, getters/setters, `__init__`, `__repr__`) or `test_*` methods whose names already describe them.
-  - Add a brief 1-line docstring only when a method has a non-obvious contract or edge case (`rotate_front_to_rear`, `traverse_full_cycle`).
+  - Use a short 1-line module docstring and a concise class docstring across `src/`, `tools/`, and `tests/`.
+  - Do **not** add docstrings to straightforward methods (`is_empty`, `size`, getters/setters, `__init__`, `__repr__`, simple helpers) or `test_*` methods whose names already describe them.
+  - Add a brief 1-line docstring only when a method has a genuinely non-obvious contract or edge case (`rotate_front_to_rear`, `traverse_full_cycle`).
 - **Performance & invariants while obeying constraints:**
-  - Keep structure operations $O(1)$ wherever pointers or direct indexing allow (`insert_front`, `insert_rear`, `remove_front`, `enqueue`, `dequeue`, `rotate_front_to_rear`, `push`, `pop`, `peek`, `FixedArray.add/get/set`).
+  - Keep structure and lookup operations $O(1)$ wherever pointers, indices, or ID maps allow (`insert_front`, `insert_rear`, `remove_front`, `enqueue`, `dequeue`, `peek_front`, `peek_rear`, `rotate_front_to_rear`, `push`, `pop`, `peek`, `FixedArray.add/get/set`, `FamilyRegistry.find_family_by_id`).
+  - Expose direct $O(1)$ endpoint queries (`peek_rear`, `peek_rear_family`) rather than building full `FixedArray` snapshots when only front/rear or size is needed.
   - Avoid quadratic string `+=` or tuple `(*items, x)` loops; use `str.join(...)` or `tuple(...)` over a local generator for $O(n)$ without `.append()` or `collections`.
-  - Keep `Node.__repr__` non-recursive so circular pointers never cause `RecursionError`.
+  - In optional `src/gui/` code, pre-create and reuse canvas items by ID/cache instead of rebuilding static elements per animation frame, update `Listbox` rows/colors selectively (without `.insert()`), skip redundant no-op tweens, and keep `Node.__repr__` non-recursive so circular pointers never cause `RecursionError`.
   - Return `FixedArray(1)` (with `size() == 0`) from empty snapshot methods (`traverse_full_cycle`, `traverse_top_to_bottom`) because `FixedArray` requires `capacity > 0`.
   - Clear `removed.next = None` when unlinking nodes in `LinkedList`, `CircularQueue`, and `Stack`.
 - **Clean defensive boundaries:**
-  - Validate invalid inputs and boundary states explicitly (`IndexError` on out-of-bounds access or empty pop/dequeue/peek, `OverflowError` when `FixedArray` is full, `ValueError`/`TypeError` on bad arguments, clean re-prompting on invalid menu choices).
+  - Validate invalid inputs (`bool` vs `int`, empty strings, out-of-range IDs) and boundary states explicitly (`IndexError` on out-of-bounds access or empty pop/dequeue/peek, `OverflowError` when `FixedArray` is full, `ValueError`/`TypeError` on bad arguments, safe out-of-bounds pointer/click guards in UI widgets, clean re-prompting on invalid menu choices).
 
 ---
 

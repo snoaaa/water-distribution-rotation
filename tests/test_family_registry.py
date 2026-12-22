@@ -27,6 +27,11 @@ class TestFamilyRegistry(unittest.TestCase):
         self.assertIs(found, registry.get_family_by_index(41))
         self.assertIsNone(registry.find_family_by_id("FAM-999"))
 
+        numeric_registry = FamilyRegistry(capacity=2)
+        numeric_registry.register_family(Family(1, "Bello Ali"))
+        self.assertIsNotNone(numeric_registry.find_family_by_id(1))
+        self.assertIsNone(numeric_registry.find_family_by_id(True))
+
     def test_duplicate_id_is_rejected(self) -> None:
         registry = FamilyRegistry(capacity=5)
         registry.register_family(Family("FAM-001", "Amina Moussa"))

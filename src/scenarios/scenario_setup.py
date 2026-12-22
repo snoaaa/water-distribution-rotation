@@ -10,7 +10,6 @@ from src.services.simulation import DistributionSimulation
 
 
 def build_default_simulation() -> DistributionSimulation:
-    """Register 100 families, load them into the rotation queue, and wrap a 7x3 simulation."""
     registry = FamilyRegistry()
     registry.initialize_default_families(TOTAL_FAMILIES)
     manager = RotationManager(registry, Borehole())
@@ -19,7 +18,5 @@ def build_default_simulation() -> DistributionSimulation:
 
 
 def queue_rear_family_id(manager: RotationManager) -> int | str | None:
-    snapshot = manager.get_queue_snapshot()
-    if snapshot.is_empty():
-        return None
-    return snapshot.get(snapshot.size() - 1).family_id
+    rear = manager.peek_rear_family()
+    return None if rear is None else rear.family_id

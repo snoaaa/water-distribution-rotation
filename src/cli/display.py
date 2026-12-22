@@ -27,7 +27,6 @@ MENU_OPTIONS = (
 
 
 def _family_ids(snapshot: FixedArray, separator: str) -> str:
-    """Join family IDs from a snapshot, wrapping every IDS_PER_LINE entries."""
     lines = (
         separator.join(
             str(snapshot.get(index).family_id)
@@ -97,7 +96,7 @@ def display_missed_stack(manager: RotationManager) -> None:
 
 
 def display_turn_record(record: TurnRecord) -> None:
-    # Day 0 marks a turn triggered by hand from the menu rather than the 7-day schedule
+    # Day 0 marks a manual menu turn rather than a scheduled 7-day turn
     if record.day:
         when = f"Day {record.day} Turn {record.turn_number}"
     else:
