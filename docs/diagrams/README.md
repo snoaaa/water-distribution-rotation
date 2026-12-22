@@ -18,9 +18,13 @@ Store all official project diagrams (flowcharts and data-structure pointer diagr
 - **Diamond:** Decision branch (`Borehole DRY?`, `Family present?`, `Queue empty?`)
 - **Arrows:** Clear directional flow (`Yes` / `No` labels on every decision branch)
 
-## Planned Files
+## Diagram Files
 
-- `01_main_menu_flow.drawio` + `.png` / `.svg`
-- `02_turn_rotation_flow.drawio` + `.png` / `.svg`
-- `03_simulation_flow.drawio` + `.png` / `.svg`
-- `04_pointer_structures_diagram.drawio` + `.png` / `.svg` (Node, CircularQueue `rear.next -> front`, Stack)
+| Source (edit in draw.io) | Exports | Shows |
+|--------------------------|---------|-------|
+| `01_main_menu_flow.drawio` | `.svg`, `.png` (2x) | Offline console menu loop & option dispatch |
+| `02_turn_rotation_flow.drawio` | `.svg`, `.png` (2x) | `ServeNextTurn`: dry pause / 20L + rotate / missed -> Stack |
+| `03_simulation_flow.drawio` | `.svg`, `.png` (2x) | 7 days x 3 turns/day loop and summary report |
+| `04_pointer_structures_diagram.drawio` | `.svg`, `.png` (2x) | `Node`, `CircularQueue` (`rear.next -> front`), `Stack` (`top`) |
+
+After editing a `.drawio` file, re-export both images (File -> Export as -> SVG / PNG at 200% zoom) so Markdown and slides stay in sync with the source.
