@@ -63,18 +63,27 @@
 - **Expected Outcome:**
   - 21 turns executed: 17 served × 20L = **340L**, 1 missed, 3 `PAUSED_SHORTAGE` turns.
   - Queue front/rear and missed `Stack` untouched during the dry day; rotation resumes exactly at `FAM-010`.
-  - Missed `Stack` still holds `FAM-006` at the end (size 1).
+  - Queue holds 99 families (`FAM-019` next in line) and missed `Stack` still holds `FAM-006` at the end (size 1).
 - **Observed Result:** `SimulationSummary(days=7, turns=21, liters=340, served=17, missed=1, pauses=3, missed_stack=1)` — matches expected; the scenario raises `RuntimeError` if any pause or resume check fails (`tests/test_scenarios.py`).
 
 ---
 
 ## 3. Unit & Edge-Case Test Matrix
 
-| Test ID | Module | Test Case Description | Input / Condition | Expected Output | Status |
-|---------|--------|-----------------------|-------------------|-----------------|--------|
-| TC-01 | `FixedArray` | Reject insertion past capacity 100 | Add 101st family | Raises capacity error | _Pending_ |
-| TC-02 | `CircularQueue` | Maintain circular link (`rear.next == front`) | Enqueue N families | `rear.next` points to `front` | _Pending_ |
-| TC-03 | `CircularQueue` | Pointer rotation without modulo | Rotate front to rear | Old front becomes rear, `front.next` becomes front | _Pending_ |
-| TC-04 | `CircularQueue` | Full-cycle traversal terminates cleanly | Traverse non-empty queue | Visits all N nodes once | _Pending_ |
-| TC-05 | `Stack` | LIFO order for missed turns | Push F3 then F7, pop | Pops F7 then F3 | _Pending_ |
-| TC-06 | `RotationManager` | Pause during borehole dry state | Trigger shortage, call serve | Queue stays unchanged, returns paused status | _Pending_ |
+Verified with `python tools/check_constraints.py`, `python -m compileall -q main.py src tests tools`, and `python -m unittest discover -s tests -p "test_*.py" -v` (**104 / 104 tests passing**, `0` constraint violations):
+
+| Test ID | Module | Test Case Description | Input / Condition | Expected Output | Observed Status |
+|---------|--------|-----------------------|-------------------|-----------------|-----------------|
+| TC-01 | `FixedArray` | Reject insertion past capacity `100` | Add 101st family (`FAM-101`) | Raises `OverflowError` (`size` stays `100`) | **PASSED** (`test_array.py`, `test_family_registry.py`) |
+| TC-02 | `CircularQueue` | Maintain circular link (`_rear.next is _front`) | Enqueue 1..N families / dequeue to empty | `_rear.next` points to `_front`; empty resets both to `None` | **PASSED** (`test_circular_queue.py`) |
+| TC-03 | `CircularQueue` | $O(1)$ pointer rotation without modulo | `rotate_front_to_rear()` on 1-node and 3-node queues | Old `_front` becomes `_rear`, `_front.next` becomes `_front` | **PASSED** (`test_circular_queue.py`) |
+| TC-04 | `CircularQueue` | Full-cycle traversal terminates on pointer match | `traverse_full_cycle()` after rotations | Returns `FixedArray` of all N items once (`current is _front`) | **PASSED** (`test_circular_queue.py`) |
+| TC-05 | `Stack` | LIFO order & empty-stack guards | Push `FAM-001..FAM-003`, pop all, pop empty | Pops `FAM-003`, `FAM-002`, `FAM-001`; raises `IndexError` on empty | **PASSED** (`test_stack.py`) |
+| TC-06 | `RotationManager` | Pause during borehole `DRY` state | `handle_water_shortage()`, attempt serve & miss | Returns `PAUSED_SHORTAGE`, `0L`, `_front`/`_rear`/`Stack` unchanged | **PASSED** (`test_rotation_manager.py`) |
+| TC-07 | `RotationManager` | Missed-turn push & LIFO recovery at rear | Mark 2 absent, then `recover_last_missed_family()` | Latest missed family popped and enqueued at `_rear` | **PASSED** (`test_rotation_manager.py`) |
+| TC-08 | `FamilyRegistry` | $O(1)$ ID lookup, duplicate check & `bool` guard | Lookup `FAM-042`, duplicate ID, `find_family_by_id(True)` | Returns matching `Family`, rejects duplicate with `ValueError`, returns `None` for `bool` | **PASSED** (`test_family_registry.py`) |
+| TC-09 | `DistributionSimulation` | Enforce 7x3 turn cap & exact summary tally | Run full week (`21` turns), try 22nd turn | Summary totals match log; 22nd turn raises `OverflowError` | **PASSED** (`test_simulation.py`) |
+| TC-10 | `LinkedList` & `Node` | Unlink middle/head/tail safely & cycle-safe `repr` | Remove head, middle, tail; cyclic `Node.next` | Pointers/tails consistent; `Node.__repr__` avoids `RecursionError` | **PASSED** (`test_linked_list.py`) |
+| TC-11 | `ConsoleMenu` & `app` | Input validation, EOF/Ctrl+C exit & options `0`–`9` | Blank/bad choices, options `1`–`9`, `EOFError`, `KeyboardInterrupt` | Clean reprompts, no crashes, all options dispatch properly | **PASSED** (`test_menu.py`) |
+| TC-12 | `RotationWindow` (`--gui`) | Live buttons, shortage latch, 21-turn run & empty trace guard | Empty-queue `trace_cycle()`, out-of-bounds click, 21 turns | Empty trace warns cleanly, bad click ignored, 21 turns hit `420 L` | **PASSED** (`test_gui.py`) |
+| TC-13 | `check_constraints.py` | Enforce Global Rules & downward layering | AST scan of `main.py`, `src/`, plus negative test fixtures | Flags `.append`/imports/`%`/upward imports; `0` violations in repo | **PASSED** (`test_constraints.py`) |
