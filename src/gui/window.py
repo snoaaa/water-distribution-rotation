@@ -1151,6 +1151,10 @@ class RotationWindow:
         self._finish_animations()
         snapshot = self.rotation_manager.get_queue_snapshot()
         size = snapshot.size()
+        if size == 0:
+            self.render_queue()
+            self._say("CircularQueue is empty; recover a family from the Stack first.", "warn")
+            return
         self._trace_rank = {snapshot.get(index).family_id: index for index in range(size)}
         self._say(f"Tracing current <- current.next from front ({size} nodes)...")
         self._set_busy(True)

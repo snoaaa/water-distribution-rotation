@@ -240,6 +240,14 @@ class TestRotationWindow(unittest.TestCase):
         self._wait_until_idle()
         self.assertIn("visited 100 families", self.window.status_var.get())
 
+    def test_trace_cycle_on_empty_queue_warns_without_crashing(self) -> None:
+        self.window.register_families()
+        for _ in range(self.window.rotation_manager.queue_size()):
+            self.window.rotation_manager.serve_next_turn(family_present=False)
+        self.window.trace_cycle()
+        self._wait_until_idle()
+        self.assertIn("empty", self.window.status_var.get().lower())
+
     def test_buttons_lock_during_simulation_except_shortage(self) -> None:
         self.window.register_families()
         self.window.run_simulation()
