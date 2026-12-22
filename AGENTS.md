@@ -21,6 +21,7 @@ These come directly from the course grading rubric and are enforced across `main
    - `services` -> imports `config`, `structures`, `models`, `services` (never `cli` or `scenarios`)
    - `scenarios` -> imports `config`, `structures`, `models`, `services`, `scenarios` (never `cli`)
    - `cli` -> imports `config`, `structures`, `models`, `services`, `scenarios`, `cli`
+   - `gui` -> imports `config`, `structures`, `models`, `services`, `scenarios`, `gui` (optional tkinter window; `cli` and `gui` never import each other)
    - `app.py` / `main.py` -> top-level wiring only.
 5. **Customization cap (`<= 20%`):** Keep all enhancements strictly aligned with Project 3 scope (see `docs/00_project_specification.md`).
 

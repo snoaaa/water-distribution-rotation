@@ -38,3 +38,9 @@ class TestGlobalRuleConstraints(unittest.TestCase):
         bad_code = "from src.services.rotation_manager import RotationManager\nfrom .node import Node\n"
         violations = check_source(bad_code, "src/structures/example.py")
         self.assertEqual(len(violations), 2)
+
+    def test_checker_keeps_gui_and_cli_independent(self) -> None:
+        gui_importing_cli = "from src.cli.menu import ConsoleMenu\n"
+        services_importing_gui = "from src.gui.window import RotationWindow\n"
+        self.assertEqual(len(check_source(gui_importing_cli, "src/gui/example.py")), 1)
+        self.assertEqual(len(check_source(services_importing_gui, "src/services/example.py")), 1)
