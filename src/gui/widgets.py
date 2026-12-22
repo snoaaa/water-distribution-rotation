@@ -1,4 +1,4 @@
-"""Canvas-drawn widgets: plain 3D push keys that sink when pressed, and a segmented speed picker."""
+"""Canvas push buttons and segmented speed control for the optional GUI."""
 
 from __future__ import annotations
 
@@ -33,7 +33,6 @@ _mono_family = "Consolas"
 
 
 def choose_ui_font(root: tk.Misc) -> str:
-    """Use Aptos when it is installed, otherwise the next available preferred family; nothing is ever installed."""
     global _ui_family, _semibold_family, _mono_family
     installed = set(tkfont.families(root))
     _mono_family = "Aptos Mono" if "Aptos Mono" in installed else "Consolas"
@@ -48,7 +47,6 @@ def choose_ui_font(root: tk.Misc) -> str:
 
 
 def ui_font(size: int, weight: str = "normal") -> tuple[str, int, str]:
-    """`weight` is normal, semibold (headings, titles) or bold (the few key values)."""
     if weight == "semibold":
         if _semibold_family is not None:
             return _semibold_family, size, "normal"
@@ -61,7 +59,6 @@ def mono_font(size: int, weight: str = "normal") -> tuple[str, int, str]:
 
 
 def rounded_rect_points(x1: float, y1: float, x2: float, y2: float, r: float) -> tuple[float, ...]:
-    """Corner points for `create_polygon(..., smooth=True)` that draw a rounded rectangle."""
     return (
         x1 + r, y1, x2 - r, y1, x2, y1, x2, y1 + r,
         x2, y2 - r, x2, y2, x2 - r, y2, x1 + r, y2,
@@ -71,17 +68,17 @@ def rounded_rect_points(x1: float, y1: float, x2: float, y2: float, r: float) ->
 
 def soft_rounded_rect(canvas: tk.Canvas, box: tuple[float, float, float, float], radius: float, fill: str,
                       background: str, outline: str = "", width: float = 1, tags: tuple[str, ...] = ()) -> int:
-    """Rounded rectangle with a 1 px halo blended into the background, which hides the canvas's jagged edges."""
+    """Draw a rounded rectangle with a 1 px blended halo to soften Tk polygon edges."""
     x1, y1, x2, y2 = box
     edge = outline or fill
     canvas.create_polygon(rounded_rect_points(x1 - 1, y1 - 1, x2 + 1, y2 + 1, radius + 1), smooth=True,
-                          splinesteps=24, fill=blend_color(edge, background, 0.6), outline="", tags=tags)
-    return canvas.create_polygon(rounded_rect_points(x1, y1, x2, y2, radius), smooth=True, splinesteps=24,
+                          splinesteps=10, fill=blend_color(edge, background, 0.6), outline="", tags=tags)
+    return canvas.create_polygon(rounded_rect_points(x1, y1, x2, y2, radius), smooth=True, splinesteps=10,
                                  fill=fill, outline=outline, width=width, tags=tags)
 
 
 class PushButton(tk.Canvas):
-    """Raised key-style button: it sinks while pressed, and a latched button stays down (an ON switch)."""
+    """Raised push key that sinks while pressed or latched."""
 
     def __init__(
         self,
@@ -134,7 +131,6 @@ class PushButton(tk.Canvas):
             self.command()
 
     def flash(self) -> None:
-        """Show a quick press and release, used when the keyboard shortcut triggers the button."""
         if not self.enabled:
             return
         self._sink_to(1.0, 60)
@@ -155,6 +151,8 @@ class PushButton(tk.Canvas):
             self._sink_to(1.0 if self.latched else 0.0)
 
     def _hover_to(self, target: float) -> None:
+        if self._hover_mix == target and not self._hover_tween.is_running():
+            return
         start = self._hover_mix
 
         def frame(t: float) -> None:
@@ -164,6 +162,8 @@ class PushButton(tk.Canvas):
         self._hover_tween.start(140, frame)
 
     def _sink_to(self, target: float, duration_ms: int = 80) -> None:
+        if self._sink == target and not self._sink_tween.is_running():
+            return
         start = self._sink
 
         def frame(t: float) -> None:
@@ -224,7 +224,7 @@ class PushButton(tk.Canvas):
 
 
 class SegmentedControl(tk.Canvas):
-    """Row of small push keys where exactly one stays pressed (used for the animation speed)."""
+    """Row of small push keys where one option stays active."""
 
     def __init__(self, parent: tk.Misc, options: tuple[str, ...], selected: str, on_change,
                  background: str, width: int = 272, height: int = 30) -> None:
@@ -244,7 +244,10 @@ class SegmentedControl(tk.Canvas):
         self.on_change(option)
 
     def _click(self, event) -> None:
-        segment = int(self["width"]) / len(self.options)
+        width, height = int(self["width"]), int(self["height"])
+        if not (0 <= event.x < width and 0 <= event.y < height):
+            return
+        segment = width / len(self.options)
         index = min(int(event.x // segment), len(self.options) - 1)
         self.select(self.options[index])
 

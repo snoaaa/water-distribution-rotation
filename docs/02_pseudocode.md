@@ -164,6 +164,14 @@ BEGIN
     RETURN queue.front.data
 END
 
+ALGORITHM PeekRear(queue)                       // O(1)
+BEGIN
+    IF queue.rear = NULL THEN
+        RAISE IndexError("cannot peek into an empty CircularQueue")
+    END IF
+    RETURN queue.rear.data
+END
+
 ALGORITHM RotateFrontToRear(queue)              // O(1), no node is created or freed
 BEGIN
     IF queue.front = NULL THEN

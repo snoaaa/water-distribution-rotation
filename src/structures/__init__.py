@@ -1,9 +1,4 @@
-"""Custom pointer-based data structures implemented from scratch.
-
-Global Rule Compliance:
-- Do NOT use list.append(), collections.deque, queue.Queue, stack libraries, or sort().
-- Implement CircularQueue using linked Node pointers (NO modulo index trick).
-"""
+"""Custom pointer-based data structures implemented from scratch."""
 
 from __future__ import annotations
 

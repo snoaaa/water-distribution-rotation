@@ -9,7 +9,6 @@ RECOVERY_DAY = 6
 
 
 def _is_absent(day: int, turn_number: int) -> bool:
-    """Fixed absences so the scenario is deterministic: day 2 turn 2, day 4 turn 3, day 5 turn 1."""
     return (
         (day == 2 and turn_number == 2)
         or (day == 4 and turn_number == 3)
@@ -18,12 +17,7 @@ def _is_absent(day: int, turn_number: int) -> bool:
 
 
 def run_scenario_normal_cycle() -> SimulationSummary:
-    """Run 7 days x 3 turns across 100 families with three missed turns and one recovery.
-
-    The most recent missed family is recovered to the rear of the rotation at the
-    start of day 6. Raises RuntimeError if the full-cycle traversal disagrees with
-    the queue size.
-    """
+    """Simulate 7 days with 3 deterministic absences and 1 Stack recovery on day 6."""
     simulation = build_default_simulation()
     manager = simulation.rotation_manager
 

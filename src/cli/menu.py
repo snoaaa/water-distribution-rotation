@@ -52,7 +52,6 @@ class ConsoleMenu:
             display.display_message("Please type a menu number.")
 
     def handle_choice(self, choice: str) -> bool:
-        """Dispatch the selected menu option; return False to exit."""
         if choice == EXIT_CHOICE:
             display.display_message("Goodbye - water rotation closed.")
             return False
@@ -138,7 +137,7 @@ class ConsoleMenu:
         if not self._families_loaded():
             return
         if self.simulation.get_turn_log().is_full():
-            # A finished week cannot log more turns, so the next run continues the rotation as a new week
+            # Start a fresh 21-turn log while keeping the live queue position
             self.simulation = DistributionSimulation(
                 self.rotation_manager,
                 self.simulation.days,

@@ -29,6 +29,8 @@ class TestCircularQueue(unittest.TestCase):
         with self.assertRaises(IndexError):
             queue.peek_front()
         with self.assertRaises(IndexError):
+            queue.peek_rear()
+        with self.assertRaises(IndexError):
             queue.dequeue()
         with self.assertRaises(IndexError):
             queue.rotate_front_to_rear()
@@ -40,11 +42,13 @@ class TestCircularQueue(unittest.TestCase):
         self.assertIs(queue._front, queue._rear)
         self._assert_circular_invariant(queue)
         self.assertEqual(queue.peek_front(), "FAM-001")
+        self.assertEqual(queue.peek_rear(), "FAM-001")
 
         queue.enqueue("FAM-002")
         queue.enqueue("FAM-003")
         self.assertEqual(queue.size(), 3)
         self.assertEqual(queue.peek_front(), "FAM-001")
+        self.assertEqual(queue.peek_rear(), "FAM-003")
         self._assert_circular_invariant(queue)
         self.assertEqual(
             repr(queue),
@@ -68,6 +72,7 @@ class TestCircularQueue(unittest.TestCase):
 
         self.assertEqual(queue.rotate_front_to_rear(), "FAM-001")
         self.assertEqual(queue.peek_front(), "FAM-002")
+        self.assertEqual(queue.peek_rear(), "FAM-001")
         self.assertIs(queue._rear, first_node)
         self._assert_circular_invariant(queue)
 

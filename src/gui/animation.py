@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import time
 
-# Painting ~100 canvas circles costs ~20 ms on a typical laptop, so 30 fps keeps every frame on time
+# ~30 fps cap leaves headroom between Tk canvas frames
 FRAME_MS = 33
 
 
@@ -28,7 +28,6 @@ def ease_out(t: float) -> float:
 
 
 def ease_out_back(t: float) -> float:
-    """Overshoots slightly past 1 before settling, for a soft 'pop'."""
     t = clamp01(t)
     overshoot = 1.70158
     shifted = t - 1
@@ -36,7 +35,6 @@ def ease_out_back(t: float) -> float:
 
 
 def blend_color(start: str, end: str, t: float) -> str:
-    """Mix two '#rrggbb' colours; t = 0 gives `start`, t = 1 gives `end`."""
     t = clamp01(t)
     channels = (
         round(lerp(int(start[index:index + 2], 16), int(end[index:index + 2], 16), t))
@@ -73,7 +71,7 @@ class Tween:
 
     def _tick(self) -> None:
         self._job = None
-        # Progress follows the clock, so a slow frame never stretches the animation
+        # Elapsed-time progress prevents slow frames from stretching total duration
         progress = (time.monotonic() - self._started) * 1000 / self._duration
         if progress >= 1:
             self.finish()
@@ -82,7 +80,6 @@ class Tween:
         self._job = self.root.after(FRAME_MS, self._tick)
 
     def finish(self) -> None:
-        """Draw the final frame and run the completion callback right away."""
         if self._job is not None:
             self.root.after_cancel(self._job)
             self._job = None

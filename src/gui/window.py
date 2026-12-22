@@ -46,12 +46,10 @@ BOARD_COLUMNS = 10
 TILE_W, TILE_H = 53, 30
 BOARD_X0, BOARD_Y0 = 15, 6
 
-# (turn animation ms, pause between simulated turns ms)
+# (turn_ms, pause_ms)
 SPEEDS = {"Slow": (900, 450), "Normal": (520, 160), "Fast": (200, 30)}
 DEFAULT_SPEED = "Normal"
 
-
-# Neutral greys everywhere; colour is kept for water, dry/missed warnings and the front/rear markers
 PAGE = "#f4f6f8"
 CARD = "#ffffff"
 INK = "#1f2933"
@@ -79,7 +77,7 @@ FLASH_SERVED = "#4a9fd8"
 FLASH_MISSED = "#e5484d"
 STACK_TOP_FILL = "#eef1f4"
 
-# Tile colour deepens like a filling bucket: (minimum litres, fill)
+# (minimum_liters, fill)
 LITRE_FILLS = ((80, "#7fb8e3"), (60, "#a3cdee"), (40, "#c5e0f5"), (20, "#e3f0fa"), (0, "#ffffff"))
 
 LOG_COLORS = {
@@ -126,7 +124,7 @@ class RotationWindow:
         self.root = root
         self.rotation_manager = rotation_manager
         self.simulation = simulation
-        # A fixed delay (tests use 1 ms) overrides the speed picker for both animation and pauses
+        # Fixed delay used by automated tests
         self._fixed_delay_ms = step_delay_ms
         self.speed = DEFAULT_SPEED
         self.busy = False
@@ -146,6 +144,9 @@ class RotationWindow:
         choose_ui_font(root)
         self._ant_offset = 0
         self._wave_item: int | None = None
+        self._header_width = 0
+        self._header_active: bool | None = None
+        self._header_value_items: tuple[int, ...] = ()
         self._tile_items = FixedArray(1)
         self._tile_cache = FixedArray(1)
         self._shown_stats = {"queue": 0.0, "stack": 0.0, "liters": 0.0, "turns": 0.0}
@@ -159,7 +160,6 @@ class RotationWindow:
         self.refresh()
         self._ambient_tick()
 
-    # ================= layout =================
     def _build_window(self) -> None:
         self.root.title("Village Borehole - Water Distribution Rotation")
         self.root.configure(background=PAGE)
@@ -257,7 +257,7 @@ class RotationWindow:
         self._build_tiles()
 
     def _build_tiles(self) -> None:
-        """Create every tile once; later frames only recolour or move them, which keeps animation smooth."""
+        """Pre-create the 100 board tiles once so animation frames update in place."""
         canvas = self.board_canvas
         capacity = self.rotation_manager.registry.get_all_families().capacity()
         self._tile_items = FixedArray(capacity)
@@ -344,20 +344,20 @@ class RotationWindow:
                  background=CARD, foreground=MUTED, font=ui_font(9)).pack(side="right", padx=14)
         self._set_status_color("info")
 
-    # ================= header & stats =================
     def _draw_header(self, full: bool = False) -> None:
         canvas = self.header
         width = max(canvas.winfo_width(), 1140)
-        if full:
+        if full or width != self._header_width:
             canvas.delete("all")
             canvas.create_line(0, 59, width, 59, fill=LINE)
-            canvas.create_polygon(32, 10, 43, 28, 41, 40, 32, 45, 23, 40, 21, 28, smooth=True, splinesteps=24,
+            canvas.create_polygon(32, 10, 43, 28, 41, 40, 32, 45, 23, 40, 21, 28, smooth=True, splinesteps=16,
                                   fill=WATER, outline=blend_color(WATER, CARD, 0.45), width=2)
             canvas.create_text(56, 20, text="Village Borehole - Water Rotation", anchor="w", fill=INK,
                                font=ui_font(15, "bold"))
             canvas.create_text(56, 42, anchor="w", fill=MUTED, font=ui_font(9),
                                text=f"{TOTAL_FAMILIES} families  |  20 L per turn  |  7 days x 3 turns  |  offline")
-        canvas.delete("stats")
+            self._header_width = width
+            self._header_value_items = ()
 
         active = self.rotation_manager.borehole.is_active()
         cards = (
@@ -367,17 +367,28 @@ class RotationWindow:
             ("Turns", f"{round(self._shown_stats['turns'])}"),
             ("Borehole", "ACTIVE" if active else "DRY"),
         )
-        card_width, gap = 112, 8
-        x = width - 12 - len(cards) * card_width - (len(cards) - 1) * gap
-        for label, value in cards:
-            dry_card = label == "Borehole" and not active
-            soft_rounded_rect(canvas, (x, 8, x + card_width, 52), 8, "#fdeeee" if dry_card else STAT_FILL, CARD,
-                              outline=DRY_COLOR if dry_card else LINE, tags=("stats",))
-            canvas.create_text(x + 12, 19, text=label.upper(), anchor="w", fill=MUTED,
-                               font=ui_font(8, "semibold"), tags=("stats",))
-            canvas.create_text(x + 12, 37, text=value, anchor="w", fill=DRY_COLOR if dry_card else INK,
-                               font=ui_font(13, "bold"), tags=("stats",))
-            x += card_width + gap
+        if not self._header_value_items or active != self._header_active:
+            canvas.delete("stats")
+            card_width, gap = 112, 8
+
+            def _build_stat_cards():
+                x = width - 12 - len(cards) * card_width - (len(cards) - 1) * gap
+                for label, value in cards:
+                    dry_card = label == "Borehole" and not active
+                    soft_rounded_rect(canvas, (x, 8, x + card_width, 52), 8, "#fdeeee" if dry_card else STAT_FILL,
+                                      CARD, outline=DRY_COLOR if dry_card else LINE, tags=("stats",))
+                    canvas.create_text(x + 12, 19, text=label.upper(), anchor="w", fill=MUTED,
+                                       font=ui_font(8, "semibold"), tags=("stats",))
+                    yield canvas.create_text(x + 12, 37, text=value, anchor="w", fill=DRY_COLOR if dry_card else INK,
+                                             font=ui_font(13, "bold"), tags=("stats",))
+                    x += card_width + gap
+
+            self._header_value_items = tuple(_build_stat_cards())
+            self._header_active = active
+            return
+
+        for item_id, (_label, value) in zip(self._header_value_items, cards):
+            canvas.itemconfigure(item_id, text=value)
 
     def _true_stats(self) -> dict[str, float]:
         registry = self.rotation_manager.registry
@@ -408,21 +419,16 @@ class RotationWindow:
 
         self.stats_tween.start(380, frame)
 
-    # ================= queue line =================
     def _slot(self, index: int, count: int) -> tuple[float, bool]:
         return line_slot(index, count, FRONT_SHOWN, SLOT_X0, SLOT_STEP, ELLIPSIS_X, REAR_X)
 
     def _static_cards(self, snapshot: FixedArray) -> tuple[tuple, ...]:
         count = snapshot.size()
-        return tuple(
-            (index, snapshot.get(index), self._slot(index, count)[0], LINE_Y, 1.0)
-            for index in range(count)
-            if self._slot(index, count)[1]
-        )
+        indices = range(count) if count <= FRONT_SHOWN + 1 else (*range(FRONT_SHOWN), count - 1)
+        return tuple((index, snapshot.get(index), self._slot(index, count)[0], LINE_Y, 1.0) for index in indices)
 
     def _moving_cards(self, snapshot: FixedArray, old_count: int, old_index_of, phase: float,
                       hop_index: int = -1, hop_height: float = 0.0) -> tuple[tuple, ...]:
-        """Cards sliding from their old line position to the new one; hidden ends grow out of the ellipsis."""
         count = snapshot.size()
 
         def cards():
@@ -436,7 +442,7 @@ class RotationWindow:
                 if not was_shown and not is_shown:
                     continue
                 scale = lerp(1.0 if was_shown else 0.0, 1.0 if is_shown else 0.0, phase)
-                # Cards keep their old front/rear colours until they are halfway to the new place
+                # Keep previous front/rear role colours until halfway to the target slot
                 role = old_index if phase < 0.5 else index
                 card = (role, snapshot.get(index), lerp(start_x, end_x, phase), LINE_Y, scale)
                 if index == hop_index:
@@ -452,10 +458,22 @@ class RotationWindow:
                      highlight_upto: int = -1) -> None:
         canvas = self.queue_canvas
         canvas.delete("all")
-        snapshot = self.rotation_manager.get_queue_snapshot()
         active = self.rotation_manager.borehole.is_active()
-        count = snapshot.size()
         self._draw_tank(active)
+
+        if cards is None:
+            snapshot = self.rotation_manager.get_queue_snapshot()
+            count = snapshot.size()
+            front_id = snapshot.get(0).family_id if count else None
+            rear_id = snapshot.get(count - 1).family_id if count else None
+            drawn_cards = self._static_cards(snapshot)
+        else:
+            count = self.rotation_manager.queue_size()
+            front_family = self.rotation_manager.peek_next_family()
+            rear_family = self.rotation_manager.peek_rear_family()
+            front_id = None if front_family is None else front_family.family_id
+            rear_id = None if rear_family is None else rear_family.family_id
+            drawn_cards = cards
 
         if count == 0:
             canvas.create_text(PANEL_WIDTH / 2 + 30, LINE_Y, text="The queue is empty", font=ui_font(12, "semibold"),
@@ -464,8 +482,6 @@ class RotationWindow:
                 overlay(canvas)
             return
 
-        front_id = snapshot.get(0).family_id
-        rear_id = snapshot.get(count - 1).family_id
         if caption is not None:
             canvas.create_text(PANEL_WIDTH / 2 + 30, 12, text=caption, font=ui_font(9, "semibold"), fill=INK)
         elif active:
@@ -487,7 +503,7 @@ class RotationWindow:
             self._draw_pill("front", front_x, FRONT_COLOR)
             self._draw_pill("rear", rear_x, REAR_COLOR)
 
-        for index, family, x, y, scale in cards if cards is not None else self._static_cards(snapshot):
+        for index, family, x, y, scale in drawn_cards:
             fill = None
             if highlight_upto >= 0 and index <= highlight_upto:
                 fill = TRACE_STRONG if index == highlight_upto else TRACE_SOFT
@@ -521,11 +537,10 @@ class RotationWindow:
         )
 
     def _draw_links(self, count: int, active: bool) -> None:
-        """The `next` arrows between neighbouring cards; they march while the borehole is dry."""
         canvas = self.queue_canvas
         color = LINK_COLOR if active else DRY_COLOR
         dash = () if active else (5, 3)
-        shown = tuple(index for index in range(count) if self._slot(index, count)[1])
+        shown = tuple(range(count)) if count <= FRONT_SHOWN + 1 else (*range(FRONT_SHOWN), count - 1)
         for position in range(len(shown) - 1):
             left_x = self._slot(shown[position], count)[0] + CARD_HALF_W + 3
             right_x = self._slot(shown[position + 1], count)[0] - CARD_HALF_W - 3
@@ -548,10 +563,10 @@ class RotationWindow:
             points = (front_x + 10, low, front_x + 40, low + 26, front_x - 40, low + 26, front_x - 10, low)
         else:
             points = (rear_x, low, rear_x, low + 28, front_x, low + 28, front_x, low)
-        # A wide faint copy under the curve softens its stair-stepped edge
-        canvas.create_line(*points, smooth=True, splinesteps=40, fill=blend_color(POINTER, CARD, 0.75), width=4,
+        # Softens stair-stepped canvas curve
+        canvas.create_line(*points, smooth=True, splinesteps=16, fill=blend_color(POINTER, CARD, 0.75), width=4,
                            capstyle="round")
-        canvas.create_line(*points, smooth=True, splinesteps=40, fill=POINTER, width=2, arrow="last",
+        canvas.create_line(*points, smooth=True, splinesteps=16, fill=POINTER, width=2, arrow="last",
                            capstyle="round")
         canvas.create_text((front_x + max(rear_x, front_x + 120)) / 2, low + 42, font=ui_font(9, "semibold"),
                            fill=POINTER, text=f"rear.next = front ({front_id})  -  the circle closes")
@@ -581,14 +596,14 @@ class RotationWindow:
             canvas.create_text(x, y - 8, text=short_id(family.family_id), font=ui_font(11, "bold"), fill=INK)
             canvas.create_text(x, y + 11, text=f"{family.total_liters_received} L", font=ui_font(9), fill=MUTED)
 
-    # ================= family board =================
     def render_board(self, reveal: float | None = None, flash: tuple[object, float, str] | None = None) -> None:
-        """Update only the tiles whose look changed; `reveal` pops tiles in, `flash` pulses one family's tile."""
+        """Update only tiles whose state changed since the last frame."""
         registry = self.rotation_manager.registry
         registered = registry.total_registered()
-        snapshot = self.rotation_manager.get_queue_snapshot()
-        front_id = snapshot.get(0).family_id if snapshot.size() else None
-        rear_id = snapshot.get(snapshot.size() - 1).family_id if snapshot.size() else None
+        front_family = self.rotation_manager.peek_next_family()
+        rear_family = self.rotation_manager.peek_rear_family()
+        front_id = None if front_family is None else front_family.family_id
+        rear_id = None if rear_family is None else rear_family.family_id
         self.board_canvas.itemconfigure(self._empty_board_item, state="hidden" if registered else "normal")
 
         for index in range(self._tile_items.size()):
@@ -711,25 +726,25 @@ class RotationWindow:
     def _refresh_family_table(self) -> None:
         registry = self.rotation_manager.registry
         positions = self._queue_positions()
-
-        def row(index: int) -> str:
-            family = registry.get_family_by_index(index)
-            position = positions.get(family.family_id)
-            return TABLE_FORMAT.format(
-                str(family.family_id), family.status, f"{family.total_liters_received} L",
-                f"{family.turns_served}/{family.turns_missed}", f"#{position}" if position else "Stack",
-            )
-
         count = registry.total_registered()
-        self.family_var.set(tuple(row(index) for index in range(count)))
-        for index in range(count):
-            missed = registry.get_family_by_index(index).status == FAMILY_MISSED
-            self.family_list.itemconfigure(index, foreground=MISSED_INK if missed else INK)
 
-    # ================= stack drawing =================
+        def rows():
+            for index in range(count):
+                family = registry.get_family_by_index(index)
+                position = positions.get(family.family_id)
+                yield TABLE_FORMAT.format(
+                    str(family.family_id), family.status, f"{family.total_liters_received} L",
+                    f"{family.turns_served}/{family.turns_missed}", f"#{position}" if position else "Stack",
+                )
+
+        self.family_var.set(tuple(rows()))
+        for index in range(count):
+            if registry.get_family_by_index(index).status == FAMILY_MISSED:
+                self.family_list.itemconfigure(index, foreground=MISSED_INK)
+
     def render_stack(self, shift: float = 0.0, ghost: tuple[str, float, float] | None = None,
                      slide_first: float = 0.0) -> None:
-        """Draw `top -> ... -> NULL`; `shift` offsets rows vertically, `ghost` draws a box leaving the Stack."""
+        """Draw the missed-turn Stack from top to NULL."""
         canvas = self.stack_canvas
         canvas.delete("all")
         snapshot = self.rotation_manager.get_missed_stack_snapshot()
@@ -762,7 +777,9 @@ class RotationWindow:
 
         if ghost is not None:
             family_id, x, y = ghost
-            self._draw_stack_box(self.rotation_manager.registry.find_family_by_id(family_id), x, y, True)
+            ghost_family = self.rotation_manager.registry.find_family_by_id(family_id)
+            if ghost_family is not None:
+                self._draw_stack_box(ghost_family, x, y, True)
 
     def _draw_stack_box(self, family: object, x: float, y: float, highlight: bool) -> None:
         canvas = self.stack_canvas
@@ -774,7 +791,6 @@ class RotationWindow:
                            fill=MUTED)
         canvas.create_text(x + 128, y, text="next", font=ui_font(8), fill=MUTED)
 
-    # ================= refresh & ambient =================
     def refresh(self) -> None:
         self.render_queue()
         self.render_board()
@@ -785,12 +801,11 @@ class RotationWindow:
 
     def _update_buttons(self) -> None:
         for key, button in self.buttons.items():
-            # The shortage switch stays live during a run so the pause can be shown mid-simulation
+            # Keep shortage switch live mid-simulation
             button.set_enabled(not self.busy or key == "5")
         self.buttons["5"].set_latched(not self.rotation_manager.borehole.is_active())
 
     def _ambient_tick(self) -> None:
-        """Gentle idle motion: waves in the tank and marching `next` arrows while the borehole is dry."""
         if self._closed:
             return
         self._wave_phase += 0.35
@@ -802,7 +817,6 @@ class RotationWindow:
             canvas.itemconfigure("link", dashoffset=self._ant_offset)
         self._ambient_job = self.root.after(AMBIENT_MS, self._ambient_tick)
 
-    # ================= animations =================
     def _durations(self) -> tuple[int, int]:
         if self._fixed_delay_ms is not None:
             return self._fixed_delay_ms, self._fixed_delay_ms
@@ -826,7 +840,6 @@ class RotationWindow:
         self.queue_tween.start(self._durations()[0] * 2, frame, self._after_animation(on_done))
 
     def _animate_served(self, family_id: object, on_done=None) -> None:
-        """A drop flies from the borehole to the front card, then the front hops over the line to the rear."""
         snapshot = self.rotation_manager.get_queue_snapshot()
         count = snapshot.size()
         front_x = self._slot(0, count)[0]
@@ -840,7 +853,7 @@ class RotationWindow:
             size = 6
             shape = (x, y - size * 1.6, x + size, y, x + size * 0.7, y + size * 0.8, x, y + size,
                      x - size * 0.7, y + size * 0.8, x - size, y)
-            canvas.create_polygon(*shape, smooth=True, splinesteps=24, fill=WATER, outline=blend_color(WATER, CARD, 0.4),
+            canvas.create_polygon(*shape, smooth=True, splinesteps=12, fill=WATER, outline=blend_color(WATER, CARD, 0.4),
                                   width=2)
 
         def splash(canvas: tk.Canvas, t: float) -> None:
@@ -860,14 +873,14 @@ class RotationWindow:
         self.queue_tween.start(self._durations()[0], frame, self._after_animation(on_done))
 
     def _animate_paused(self, on_done=None) -> None:
-        """No water: a red cross pops out of the dry tank and the front card shakes but keeps its place."""
         snapshot = self.rotation_manager.get_queue_snapshot()
+        static_cards = self._static_cards(snapshot)
 
         def frame(t: float) -> None:
             shake = 5 * math.sin(t * math.pi * 6) * (1 - t)
             cards = tuple(
                 (index, family, x + (shake if index == 0 else 0), y, scale)
-                for index, family, x, y, scale in self._static_cards(snapshot)
+                for index, family, x, y, scale in static_cards
             )
 
             def cross(canvas: tk.Canvas) -> None:
@@ -880,9 +893,7 @@ class RotationWindow:
         self.queue_tween.start(self._durations()[0], frame, self._after_animation(on_done))
 
     def _animate_missed(self, family_id: object, old_count: int, on_done=None) -> None:
-        """The absent front card drops off the line towards the Stack while the others step forward."""
         snapshot = self.rotation_manager.get_queue_snapshot()
-        family = self.rotation_manager.registry.find_family_by_id(family_id)
         start_x = self._slot(0, old_count)[0]
 
         def ghost(canvas: tk.Canvas, t: float) -> None:
@@ -898,13 +909,12 @@ class RotationWindow:
             phase = ease_in_out(t)
             self.render_queue(self._moving_cards(snapshot, old_count, lambda index: index + 1, phase),
                               overlay=lambda canvas: ghost(canvas, t))
-            self.render_board(flash=(family.family_id, 1 - phase, FLASH_MISSED))
+            self.render_board(flash=(family_id, 1 - phase, FLASH_MISSED))
             self.render_stack(shift=-STACK_ROW_GAP * (1 - phase), slide_first=t)
 
         self.queue_tween.start(self._durations()[0], frame, self._after_animation(on_done))
 
     def _animate_recovered(self, family_id: object, old_count: int, on_done=None) -> None:
-        """The top Stack box slides out and the family drops back in as the new rear card."""
         snapshot = self.rotation_manager.get_queue_snapshot()
         count = snapshot.size()
         family = snapshot.get(count - 1)
@@ -947,7 +957,6 @@ class RotationWindow:
 
         return done
 
-    # ================= helpers =================
     def _families_loaded(self) -> bool:
         if self.rotation_manager.registry.total_registered() > 0:
             return True
@@ -979,17 +988,19 @@ class RotationWindow:
         self._log_lines = (line,) + self._log_lines[: LOG_LIMIT - 1]
         self._log_colors = (color,) + self._log_colors[: LOG_LIMIT - 1]
         self.log_var.set(self._log_lines)
-        for index in range(len(self._log_colors)):
-            self.log_list.itemconfigure(index, foreground=self._log_colors[index])
+        for index, row_color in enumerate(self._log_colors):
+            if row_color != INK:
+                self.log_list.itemconfigure(index, foreground=row_color)
 
     def _log_record(self, record: TurnRecord) -> None:
         when = f"D{record.day} T{record.turn_number}" if record.day else f"#{record.turn_number}"
-        family = record.family_id if record.family_id is not None else "-"
+        family_id = record.family_id if record.family_id is not None else "-"
         detail = OUTCOME_TEXT.get(record.outcome, record.outcome)
-        if record.outcome == TURN_SERVED:
-            total = self.rotation_manager.registry.find_family_by_id(record.family_id).total_liters_received
-            detail = f"{detail} (now {total} L)"
-        self._log(f"{when:<7} {family!s:<8} {detail}", LOG_COLORS.get(record.outcome, INK))
+        if record.outcome == TURN_SERVED and record.family_id is not None:
+            served_family = self.rotation_manager.registry.find_family_by_id(record.family_id)
+            if served_family is not None:
+                detail = f"{detail} (now {served_family.total_liters_received} L)"
+        self._log(f"{when:<7} {family_id!s:<8} {detail}", LOG_COLORS.get(record.outcome, INK))
         if record.outcome in (TURN_SERVED, TURN_MISSED, TURN_PAUSED_SHORTAGE):
             self._turns_played += 1
 
@@ -1017,10 +1028,14 @@ class RotationWindow:
         )
 
     def _describe(self, record: TurnRecord) -> tuple[str, str]:
-        if record.outcome == TURN_SERVED:
-            total = self.rotation_manager.registry.find_family_by_id(record.family_id).total_liters_received
-            return (f"{record.family_id} received {record.liters_dispensed} L (total {total} L) "
-                    "and moved to the rear."), "good"
+        if record.outcome == TURN_SERVED and record.family_id is not None:
+            served_family = self.rotation_manager.registry.find_family_by_id(record.family_id)
+            if served_family is not None:
+                return (
+                    f"{record.family_id} received {record.liters_dispensed} L "
+                    f"(total {served_family.total_liters_received} L) and moved to the rear.",
+                    "good",
+                )
         if record.outcome == TURN_MISSED:
             return f"{record.family_id} was absent and was pushed onto the missed-turn Stack.", "warn"
         if record.outcome == TURN_PAUSED_SHORTAGE:
@@ -1028,7 +1043,6 @@ class RotationWindow:
         return record.note or record.outcome, "info"
 
     def _play_record(self, record: TurnRecord, old_count: int, on_done=None) -> None:
-        """Log a turn, update the numbers immediately, and animate what happened to the structures."""
         self._log_record(record)
         self._update_stats()
         if record.outcome == TURN_SERVED:
@@ -1040,9 +1054,7 @@ class RotationWindow:
         else:
             self._after_animation(on_done)()
 
-    # ================= actions (same numbering as the console menu) =================
     def reset_rotation(self, ask: bool = True) -> None:
-        """Start again from zero: fresh registry, queue, Stack, borehole and simulation week."""
         if ask and self.rotation_manager.registry.total_registered() > 0:
             if not messagebox.askyesno(
                 "Reset everything",
@@ -1051,7 +1063,8 @@ class RotationWindow:
             ):
                 return
         self._finish_animations()
-        self.water_tween.finish()
+        self.water_tween.cancel()
+        self.stats_tween.cancel()
         if self._pending_job is not None:
             self.root.after_cancel(self._pending_job)
             self._pending_job = None
@@ -1067,6 +1080,7 @@ class RotationWindow:
         self._trace_rank = {}
         self._trace_upto = -1
         self._water_level = WATER_FULL
+        self._header_active = None
         self._log_lines = ()
         self._log_colors = ()
         self.log_var.set(())
@@ -1155,6 +1169,7 @@ class RotationWindow:
             self.render_queue()
             self._say("CircularQueue is empty; recover a family from the Stack first.", "warn")
             return
+        static_cards = self._static_cards(snapshot)
         self._trace_rank = {snapshot.get(index).family_id: index for index in range(size)}
         self._say(f"Tracing current <- current.next from front ({size} nodes)...")
         self._set_busy(True)
@@ -1162,7 +1177,8 @@ class RotationWindow:
         def frame(t: float) -> None:
             self._trace_upto = min(int(t * size), size - 1)
             current = snapshot.get(self._trace_upto)
-            self.render_queue(caption=f"current = {current.family_id}   (node {self._trace_upto + 1} of {size})",
+            self.render_queue(cards=static_cards,
+                              caption=f"current = {current.family_id}   (node {self._trace_upto + 1} of {size})",
                               highlight_upto=self._trace_upto)
             self.render_board()
 
@@ -1183,7 +1199,7 @@ class RotationWindow:
             return
         self._finish_animations()
         if self.simulation.get_turn_log().is_full():
-            # A finished week cannot log more turns, so the next run continues the rotation as a new week
+            # Start a fresh 21-turn log while keeping the live queue position
             self.simulation = DistributionSimulation(
                 self.rotation_manager, self.simulation.days, self.simulation.turns_per_day
             )
@@ -1232,7 +1248,6 @@ class RotationWindow:
         self._log(f"{title} - finished", MUTED)
         self._say(f"{title} ran on its own fresh 100-family rotation; the live queue is unchanged.", "good")
 
-    # ================= scheduling =================
     def _set_busy(self, busy: bool) -> None:
         self.busy = busy
         self._update_buttons()
@@ -1259,10 +1274,9 @@ class RotationWindow:
 
 
 def place_on_screen(root: tk.Tk) -> None:
-    """Centre the window, keeping its top edge visible on small (e.g. 1366x768) screens."""
+    """Center the window while leaving space for title bar and taskbar."""
     root.update_idletasks()
     width, height = root.winfo_reqwidth(), root.winfo_reqheight()
-    # Leave room for the title bar and the Windows taskbar
     x = max((root.winfo_screenwidth() - width) // 2, 0)
     y = max((root.winfo_screenheight() - height - 80) // 2, 0)
     root.geometry(f"+{x}+{y}")

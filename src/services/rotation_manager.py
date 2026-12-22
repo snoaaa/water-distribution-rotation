@@ -1,11 +1,4 @@
-"""Core water distribution rotation service.
-
-Coordinates:
-- CircularQueue (active rotation of families via linked pointers)
-- Stack (LIFO record of missed turns)
-- FamilyRegistry (FixedArray of 100 families)
-- Borehole (water availability and pause/resume on shortage)
-"""
+"""Core water distribution rotation service coordinating queue, stack, registry, and borehole."""
 
 from __future__ import annotations
 
@@ -51,7 +44,6 @@ class RotationManager:
         self._missed_stack: Stack = Stack()
 
     def load_families_into_queue(self) -> None:
-        """Enqueue every registered family in registry order."""
         if not self._queue.is_empty():
             raise ValueError("Families are already loaded into the rotation queue.")
         for index in range(self.registry.total_registered()):
@@ -62,17 +54,18 @@ class RotationManager:
             return None
         return self._queue.peek_front()
 
+    def peek_rear_family(self) -> Family | None:
+        if self._queue.is_empty():
+            return None
+        return self._queue.peek_rear()
+
     def serve_next_turn(
         self,
         family_present: bool = True,
         day: int = 0,
         turn_number: int = 0,
     ) -> TurnRecord:
-        """Serve, miss, or pause the front family's turn.
-
-        A dry borehole leaves the queue and missed stack untouched so rotation
-        resumes from the same family once water returns.
-        """
+        """Serve, miss, or pause the front family; a dry borehole leaves pointers and stack intact."""
         if self._queue.is_empty():
             return self._record(day, turn_number, None, TURN_EMPTY_QUEUE, 0, "No families queued.")
 
@@ -105,11 +98,7 @@ class RotationManager:
         self.borehole.restore_water()
 
     def recover_last_missed_family(self, day: int = 0, turn_number: int = 0) -> TurnRecord:
-        """Pop the latest missed family and re-enqueue it at the rear of the rotation.
-
-        Policy: a recovered family rejoins the line at the back rather than jumping
-        ahead, so families still waiting keep their place.
-        """
+        """Pop the latest missed family from the Stack and re-enqueue it at the rear."""
         if self._missed_stack.is_empty():
             raise IndexError("No missed families to recover.")
         family = self._missed_stack.pop()

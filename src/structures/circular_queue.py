@@ -51,6 +51,11 @@ class CircularQueue:
             raise IndexError("Cannot peek into an empty CircularQueue.")
         return self._front.data
 
+    def peek_rear(self) -> object:
+        if self._rear is None:
+            raise IndexError("Cannot peek into an empty CircularQueue.")
+        return self._rear.data
+
     def rotate_front_to_rear(self) -> object:
         """Move `_front` to `_rear` via pointer advancement without modulo."""
         if self._front is None or self._rear is None:
